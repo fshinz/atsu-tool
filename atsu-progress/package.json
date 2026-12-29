@@ -1,0 +1,16 @@
+{
+  "name": "atsu-progress",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "atsu-progress": "./src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "progress": "node src/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
