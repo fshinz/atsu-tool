@@ -1,6 +1,5 @@
 import { api } from "./api.js";
 
-/** Build payload matching live atsu.moe syncProgress */
 export function buildProgressPayload(mangaId, detailed, { strip = true } = {}) {
   const day = new Date().toISOString().slice(0, 10);
   const ts0 = Date.now();
