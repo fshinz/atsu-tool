@@ -1,11 +1,4 @@
-#!/usr/bin/env node
-import {
-  loadEnv,
-  saveEnv,
-  hasAuth,
-  getCookieHeader,
-  ENV_PATH,
-} from "./auth.js";
+import { loadEnv, saveEnv, hasAuth, getCookieHeader, ENV_PATH } from "./auth.js";
 import {
   fetchMe,
   searchManga,
@@ -54,9 +47,7 @@ async function setupAuth() {
 Auth
 ----
 Browser → https://atsu.moe (logged in)
-F12 → Application → Cookies → copy:
-  • token
-  • atsumaru-token
+Copy cookies: token  and  atsumaru-token
 `);
 
   const mode = await ask("Enter [1] two tokens  or  [2] full Cookie string [1]: ");
@@ -77,9 +68,7 @@ F12 → Application → Cookies → copy:
 
   const me = await fetchMe();
   if (me?.me) {
-    console.log(
-      `  OK — ${me.me.usernameDisplay || me.me.username || me.me.id}`
-    );
+    console.log(`  OK — ${me.me.usernameDisplay || me.me.username || me.me.id}`);
   } else {
     console.log("  Tokens saved. (Could not auto-load profile; continuing.)");
   }
@@ -101,8 +90,7 @@ async function resolveManga(typeKey) {
     const id = await ask("Manga id (from URL /manga/ID or /read/ID/...): ");
     if (!id) throw new Error("No id");
     const info = await fetchMangaPage(id);
-    const title =
-      info?.title || info?.data?.title || info?.manga?.title || id;
+    const title = info?.title || info?.data?.title || info?.manga?.title || id;
     const type = info?.type || info?.data?.type || "";
     return { id, title, type };
   }
@@ -152,9 +140,7 @@ async function resolveManga(typeKey) {
 
 async function main() {
   openPrompts();
-  console.log("\n╔══════════════════════════════╗");
-  console.log("║   atsu-progress (interactive)║");
-  console.log("╚══════════════════════════════╝\n");
+  console.log("\n=== atsu-progress (interactive) ===\n");
 
   try {
     await setupAuth();
@@ -174,17 +160,10 @@ async function main() {
 
     if (!analyzed.total) throw new Error("No chapters returned for this id");
 
-    console.log(
-      `  Range: ch ${analyzed.min ?? "?"} → ${analyzed.max ?? "?"}`
-    );
-    console.log(
-      `  First: #${analyzed.chapters[0].number} ${analyzed.chapters[0].title}`
-    );
-    console.log(
-      `  Last:  #${analyzed.chapters.at(-1).number} ${analyzed.chapters.at(-1).title}`
-    );
+    console.log(`  Range: ch ${analyzed.min ?? "?"} → ${analyzed.max ?? "?"}`);
+    console.log(`  First: #${analyzed.chapters[0].number} ${analyzed.chapters[0].title}`);
+    console.log(`  Last:  #${analyzed.chapters.at(-1).number} ${analyzed.chapters.at(-1).title}`);
 
-    // auto scan
     let scanId = analyzed.preferredScan;
     if (analyzed.scanTally.size > 1) {
       console.log("\nMultiple scanlation groups (auto-picked largest):");
@@ -201,7 +180,6 @@ async function main() {
       console.log(`\n  Auto scan id: ${scanId}`);
     }
 
-    // auto suggest "after" from highest fully-read if progress exists
     let suggestedAfter = 0;
     const withProg = analyzed.chapters.filter(
       (c) => c.progress != null && Number(c.progress) >= 1 && Number.isFinite(c.number)
@@ -211,31 +189,17 @@ async function main() {
       console.log(`\n  Auto: you look finished up to ch ~${suggestedAfter}`);
     }
 
-    const after = await askNumber(
-      "Start AFTER chapter number (0 = beginning)",
-      suggestedAfter
-    );
+    const after = await askNumber("Start AFTER chapter number (0 = beginning)", suggestedAfter);
     const count = await askNumber("How many chapters to mark finished", 10);
     const onlyUnread = await askYesNo("Skip chapters that already look finished?", true);
     const strip = await askYesNo("Vertical strip mode (manhwa-style)?", true);
 
-    let candidates = filterChapters(analyzed.chapters, {
-      scanId,
-      after,
-      onlyUnread,
-    });
-
-    // if filtering by scan removed too much, relax missing scan ids
+    let candidates = filterChapters(analyzed.chapters, { scanId, after, onlyUnread });
     if (!candidates.length && scanId) {
-      candidates = filterChapters(analyzed.chapters, {
-        scanId: null,
-        after,
-        onlyUnread,
-      });
+      candidates = filterChapters(analyzed.chapters, { scanId: null, after, onlyUnread });
     }
-
     if (!candidates.length) {
-      throw new Error("No chapters match filters — try lower --after or include read");
+      throw new Error("No chapters match filters — try lower after number");
     }
 
     const pick = candidates.slice(0, count);
@@ -246,7 +210,6 @@ async function main() {
         id: c.id,
         title: (c.title || "").slice(0, 36),
         pages: c.pageCount ?? "(auto)",
-        scan: (c.scanId || scanId || "").slice(0, 12),
       }))
     );
 
@@ -257,22 +220,17 @@ async function main() {
     }
 
     process.stdout.write("\nAuto-filling page counts / scan ids… ");
-    const detailed = await enrichChapters(manga.id, pick, {
-      defaultScan: scanId,
-    });
+    const detailed = await enrichChapters(manga.id, pick, { defaultScan: scanId });
     console.log(`ok (${detailed.length})\n`);
-
     if (!detailed.length) throw new Error("Nothing to sync after enrich");
 
     const payload = buildProgressPayload(manga.id, detailed, { strip });
-
     console.table(
       payload.progress.map((p, i) => ({
         num: detailed[i].number,
         chapterId: p.chapterId,
         pages: p.pages,
         page: p.page,
-        frac: p.frac,
         next: p.nextChapterId,
       }))
     );
